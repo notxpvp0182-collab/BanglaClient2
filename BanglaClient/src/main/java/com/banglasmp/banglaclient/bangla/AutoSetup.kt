@@ -59,6 +59,13 @@ object AutoSetup {
             }
             cap("renderDistance", target)
             cap("simulationDistance", 5)
+            fun addIfMissing(key: String, value: String) {
+                if (lines.none { it.startsWith("$key:") }) lines.add("$key:$value")
+            }
+            addIfMissing("maxFps", "60")
+            addIfMissing("particles", "1")
+            addIfMissing("entityShadows", "false")
+            addIfMissing("mipmapLevels", "0")
             gameDir.mkdirs()
             file.writeText(lines.joinToString("\n", postfix = "\n"))
             prefs.edit().remove("low_memory_hint").apply()

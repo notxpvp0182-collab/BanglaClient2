@@ -178,6 +178,15 @@ class ErrorActivity : BaseAppCompatActivity() {
                             text = errorMessage.messageBody,
                             style = MaterialTheme.typography.bodyMedium
                         )
+                        if (errorMessage.crashType == CrashType.GAME_CRASH) {
+                            androidx.compose.material3.Button(onClick = {
+                                android.widget.Toast.makeText(
+                                    this@ErrorActivity,
+                                    com.banglasmp.banglaclient.bangla.CrashDoctor.autoFix(this@ErrorActivity),
+                                    android.widget.Toast.LENGTH_LONG
+                                ).show()
+                            }) { Text("Auto Fix") }
+                        }
                     }
                 }
             }

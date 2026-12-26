@@ -107,7 +107,7 @@ private fun recentServers(context: Context, versions: List<Version>): List<Strin
 }
 
 /** ব্যবহারকারীর নিজের গেম ফাইল থেকে ওই ভার্সনের টাইটেল ব্যাকগ্রাউন্ড */
-internal fun versionPanorama(version: Version): ImageBitmap? {
+internal fun versionPanorama(version: Version, face: Int = 0): ImageBitmap? {
     if (PathManager.FILE_LAUNCHER_BACKGROUND.exists()) return null
     val mc = version.getVersionInfo()?.minecraftVersion
     val jars = listOfNotNull(
@@ -117,8 +117,14 @@ internal fun versionPanorama(version: Version): ImageBitmap? {
     return jars.filter { it.isFile }.firstNotNullOfOrNull { jar ->
         runCatching {
             ZipFile(jar).use { zip ->
-                zip.getEntry("assets/minecraft/textures/gui/title/background/panorama_0.png")?.let { entry ->
-                    zip.getInputStream(entry).use { BitmapFactory.decodeStream(it)?.asImageBitmap() }
+                zip.getEntry("assets/minecraft/textures/gui/title/background/panorama_$face.png")?.let { entry ->
+                    zip.getInputStream(entry).use {
+                        val options = BitmapFactory.Options().apply {
+                            inSampleSize = 2
+                            inPreferredConfig = android.graphics.Bitmap.Config.RGB_565
+                        }
+                        BitmapFactory.decodeStream(it, null, options)?.asImageBitmap()
+                    }
                 }
             }
         }.getOrNull()

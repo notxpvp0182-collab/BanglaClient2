@@ -176,7 +176,7 @@ fun MainScreen(
 
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = if (isBackgroundValid) backgroundColor else Color(0xFF07080A).copy(alpha = 0.78f),
+        color = if (isBackgroundValid) backgroundColor else Color(0xFF07080A).copy(alpha = 0.45f),
         contentColor = onBackgroundColor()
     ) {
         Column(

@@ -71,7 +71,8 @@ import java.util.concurrent.atomic.AtomicLong
 import kotlin.time.Duration.Companion.milliseconds
 
 /** 游戏日志的最大保留行数 */
-private const val MAX_LOG_LINES = 2048
+private const val MAX_LOG_LINES = 250
+private const val MAX_LINES_PER_FLUSH = 60
 
 /**
  * 单条游戏日志
@@ -98,7 +99,7 @@ fun LogBox(
     val config = remember {
         object {
             /** 缓冲区刷新间隔，单位：ms */
-            val BUFFER_FLUSH_INTERVAL: Long = GameSettings.logBufferFlushInterval.getValue().toLong()
+            val BUFFER_FLUSH_INTERVAL: Long = GameSettings.logBufferFlushInterval.getValue().toLong().coerceAtLeast(500L)
         }
     }
 
@@ -129,7 +130,7 @@ fun LogBox(
                             }
                         }
                         if (pending.isNotEmpty()) {
-                            val lines = pending.map { raw ->
+                            val lines = pending.takeLast(MAX_LINES_PER_FLUSH).map { raw ->
                                 LogLine(lineId.incrementAndGet(), logHighlighter.highlight(raw))
                             }
                             withContext(Dispatchers.Main) {

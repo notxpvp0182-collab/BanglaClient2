@@ -341,8 +341,15 @@ abstract class Launcher(
         args.purgeArg("-XX:ActiveProcessorCount")
 
         //Add automatically generated args
-        val ramAllocationString = ramAllocation.toString()
-        args.add("-Xms${ramAllocationString}M")
+        val context = com.banglasmp.banglaclient.context.GlobalContext.applicationContext
+        val totalMb = com.banglasmp.banglaclient.utils.platform.getTotalMemory(context) / 1048576L
+        val ramCap = when {
+            totalMb < 2600 -> 768
+            com.banglasmp.banglaclient.utils.device.Architecture.is32BitsDevice -> 1024
+            else -> Int.MAX_VALUE
+        }
+        val ramAllocationString = ramAllocation.coerceAtMost(ramCap).toString()
+        args.add("-Xms${ramAllocation.coerceAtMost(256)}M")
         args.add("-Xmx${ramAllocationString}M")
 
         args.add("-Dorg.lwjgl.openal.libname=${PathManager.DIR_NATIVE_LIB}/libopenal.so")

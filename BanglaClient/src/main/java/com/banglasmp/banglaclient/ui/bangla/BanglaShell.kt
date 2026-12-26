@@ -37,10 +37,12 @@ import com.banglasmp.banglaclient.ui.screens.content.home.versionPanorama
 
 val Accent = Color(0xFF2FE36A)
 val Muted = Color(0xFFA9AEBB)
-val PanelShape = RoundedCornerShape(14.dp)
+val PanelShape = RoundedCornerShape(16.dp)
 
 fun Modifier.panel(shape: androidx.compose.ui.graphics.Shape = PanelShape): Modifier =
-    clip(shape).background(Color(0xE0101318)).border(1.dp, Color(0xFF272C35), shape)
+    clip(shape)
+        .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xE6171C23), Color(0xE60B0E12))))
+        .border(1.dp, Color(0x24FFFFFF), shape)
 
 enum class BanglaTab(val label: String) { Home("Home"), Profiles("Profiles"), Browse("Browse"), Accounts("Accounts"), Settings("Settings") }
 
@@ -48,11 +50,25 @@ enum class BanglaTab(val label: String) { Home("Home"), Profiles("Profiles"), Br
 @Composable
 fun VersionBackdrop() {
     val current by VersionsManager.currentVersion.collectAsStateWithLifecycle()
-    val image by produceState<ImageBitmap?>(null, current) {
-        value = withContext(Dispatchers.IO) { current?.let { versionPanorama(it) } }
+    var face by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(15_000)
+            face = (face + 1) % 4
+        }
+    }
+    val image by produceState<ImageBitmap?>(null, current, face) {
+        withContext(Dispatchers.IO) { current?.let { versionPanorama(it, face) } }.let { value = it }
     }
     Box(Modifier.fillMaxSize().background(Color(0xFF07080A))) {
-        image?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+        androidx.compose.animation.Crossfade(image, animationSpec = androidx.compose.animation.core.tween(900), label = "backdrop") {
+            if (it != null) Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        }
+        Box(Modifier.fillMaxSize().background(
+            androidx.compose.ui.graphics.Brush.verticalGradient(
+                listOf(Color(0xCC05070A), Color(0x3305070A), Color(0xF205070A))
+            )
+        ))
     }
 }
 

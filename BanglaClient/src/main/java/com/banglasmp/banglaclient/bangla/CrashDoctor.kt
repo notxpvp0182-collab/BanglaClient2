@@ -1,6 +1,8 @@
 package com.banglasmp.banglaclient.bangla
 
 import android.content.Context
+import com.banglasmp.banglaclient.setting.GameSettings
+import com.banglasmp.banglaclient.utils.platform.getTotalMemory
 import java.io.File
 import java.io.RandomAccessFile
 
@@ -16,7 +18,10 @@ object CrashDoctor {
         }.getOrDefault("")
         val edit = banglaPrefs(context).edit()
         fun has(vararg keys: String) = keys.any { text.contains(it, ignoreCase = true) }
+        edit.remove("bad_mod")
         val report = when {
+            has("unsafe memory access") ->
+                "Cause: memory access fault (common on 32-bit phones).\nThis version patches it in the game library. If it still happens, tap Auto Fix."
             has("No space left on device", "ENOSPC") ->
                 "Cause: your phone storage is full.\nFix: free at least 2 GB, then try again."
             has("OutOfMemoryError", "Could not reserve enough space", "Out of memory") || code == 137 -> {
@@ -31,6 +36,7 @@ object CrashDoctor {
             }
             has("Mixin apply failed", "MixinTransformerError", "InvalidMixinException") -> {
                 val mod = Regex("([A-Za-z0-9_\\-]+)\\.mixins?\\.json").find(text)?.groupValues?.get(1)
+                mod?.let { edit.putString("bad_mod", it) }
                 "Cause: a mod failed to load" + (mod?.let { " (likely: $it)" } ?: "") + ".\nFix: update or remove that mod."
             }
             has("UnsupportedClassVersionError") ->
@@ -45,5 +51,25 @@ object CrashDoctor {
         }
         edit.apply()
         return report
+    }
+
+    /** বাটন চাপলে: কম মেমরি সেটিং, আর দোষী মোড থাকলে সেটি বন্ধ */
+    fun autoFix(context: Context): String {
+        val prefs = banglaPrefs(context)
+        prefs.edit().putBoolean("low_memory_hint", true).apply()
+        val totalMb = getTotalMemory(context) / 1048576L
+        val safeRam = if (totalMb < 2600) 640 else 1024
+        GameSettings.ramAllocation.save(safeRam)
+        GameSettings.showLogAutomatic.save(false)
+        val bad = prefs.getString("bad_mod", null)?.lowercase()
+        val dir = prefs.getString("last_game_dir", null)
+        val disabled = if (bad != null && dir != null) {
+            File(dir, "mods").listFiles().orEmpty()
+                .filter { it.name.endsWith(".jar") && it.name.lowercase().startsWith(bad) }
+                .filter { it.renameTo(File(it.path + ".disabled")) }
+                .map { it.name }
+        } else emptyList()
+        return "Fixed: RAM ${safeRam}MB, low graphics, log overlay off" +
+            (if (disabled.isEmpty()) "" else ", disabled ${disabled.joinToString()}") + ". Now tap Restart."
     }
 }
