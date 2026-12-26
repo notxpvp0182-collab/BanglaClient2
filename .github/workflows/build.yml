@@ -1,0 +1,66 @@
+name: Build Bangla Client
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ["server.json", "*.md"]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        arch: [arm64, arm]
+    env:
+      BUILD_NUMBER: ${{ github.run_number }}
+      STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+      OAUTH_CLIENT_ID: ${{ secrets.OAUTH_CLIENT_ID }}
+      CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with: {distribution: temurin, java-version: "21"}
+      - uses: gradle/actions/setup-gradle@v5
+      - name: NDK
+        run: |
+          ndk=$(ls -d "$ANDROID_HOME"/ndk/* 2>/dev/null | sort -V | tail -1)
+          if [ ! -f "$ndk/source.properties" ]; then
+            sdkmanager --install "ndk;27.0.12077973"
+            ndk=$(ls -d "$ANDROID_HOME"/ndk/* | sort -V | tail -1)
+          fi
+          echo "ANDROID_NDK_HOME=$ndk" >> "$GITHUB_ENV"
+      - name: Signing key
+        run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > ZalithLauncher/bangla_release.jks
+      - name: Build
+        run: chmod +x gradlew && ./gradlew ZalithLauncher:assembleRelease -Darch=${{ matrix.arch }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: apk-${{ matrix.arch }}
+          path: ZalithLauncher/build/outputs/apk/release/*.apk
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with: {path: apks, merge-multiple: true}
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          N: ${{ github.run_number }}
+          REPO: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import json, os, glob, datetime
+          n, repo = int(os.environ["N"]), os.environ["REPO"]
+          files = [{"file_name": os.path.basename(p), "arch": "arm64" if p.endswith("-arm64.apk") else "arm",
+                    "size": os.path.getsize(p),
+                    "uri": f"https://github.com/{repo}/releases/download/v1.0.{n}/{os.path.basename(p)}"}
+                   for p in glob.glob("apks/*.apk")]
+          body = {"language": "en_us", "markdown": f"Bangla Client 1.0.{n}"}
+          json.dump({"code": 300000 + n, "version": f"1.0.{n}",
+                     "created_at": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
+                     "files": files, "default_body": body, "bodies": [body]}, open("latest.json", "w"))
+          PY
+          gh release create "v1.0.$N" apks/*.apk latest.json -R "$REPO" --title "Bangla Client 1.0.$N" --notes "Bangla Client 1.0.$N" --latest
