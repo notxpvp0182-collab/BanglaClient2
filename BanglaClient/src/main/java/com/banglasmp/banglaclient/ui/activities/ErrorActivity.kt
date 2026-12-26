@@ -100,7 +100,9 @@ class ErrorActivity : BaseAppCompatActivity() {
                 val jvmCrash = extras.getParcelableSafely(BUNDLE_JVM_CRASH, JvmCrash::class.java) ?: return runFinish()
                 val messageResId = if (jvmCrash.isSignal) R.string.crash_singnal_message else R.string.crash_exit_message
                 val message = getString(messageResId, jvmCrash.code)
-                val messageBody = getString(R.string.crash_exit_note)
+                val messageBody = com.banglasmp.banglaclient.bangla.CrashDoctor.diagnose(
+                    this, File(jvmCrash.logPath), jvmCrash.code
+                ) + "\n\n" + getString(R.string.crash_exit_note)
                 ErrorMessage(
                     message = message,
                     messageBody = messageBody,

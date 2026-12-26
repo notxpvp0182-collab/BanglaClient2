@@ -282,22 +282,12 @@ private fun ContentMenu(
         LocalHomeCardVersionSettings provides onOpenVersionSettings,
         LocalServerCardQuickPlay provides onQuickPlayServer
     ) {
-        androidx.compose.foundation.layout.Column(
+        com.banglasmp.banglaclient.ui.screens.content.home.BanglaHome(
             modifier = modifier
                 .fillMaxSize()
-                .animated(ctx)
-        ) {
-            com.banglasmp.banglaclient.ui.screens.content.home.BanglaBanner(
-                onPlay = { address -> onQuickPlayServer(VersionsManager.currentVersion.value, address) }
-            )
-            HomeGrid(
-                state = gridState,
-                isVisible = isVisible,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-            )
-        }
+                .animated(ctx),
+            onJoin = { address -> onQuickPlayServer(VersionsManager.currentVersion.value, address) }
+        )
     }
 }
 

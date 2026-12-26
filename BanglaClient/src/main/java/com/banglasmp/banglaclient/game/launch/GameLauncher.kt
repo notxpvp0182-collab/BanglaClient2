@@ -108,10 +108,17 @@ class GameLauncher(
      * 初始化渲染器设置、自定义配置
      */
     suspend fun initRendererConfig() {
-        if (!Renderers.isCurrentRendererValid()) {
-            val renderer = Renderers.setCurrentRenderer(version.getRenderer())
-            version.setRendererInfo(renderer.getRendererName(), renderer is Plugin)
-        }
+        val appContext = com.banglasmp.banglaclient.context.GlobalContext.applicationContext
+        val chosen = com.banglasmp.banglaclient.bangla.AutoSetup.pickRenderer(
+            appContext, version.getVersionInfo()?.minecraftVersion, version.getRenderer(), getDetectedVersion()
+        )
+        val renderer = Renderers.setCurrentRenderer(chosen)
+        version.setRendererInfo(renderer.getRendererName(), renderer is Plugin)
+        com.banglasmp.banglaclient.bangla.AutoSetup.tuneOptions(
+            appContext,
+            version.getGameDir(),
+            com.banglasmp.banglaclient.utils.platform.getTotalMemory(appContext).let { (it / 1048576L).toInt() }
+        )
 
         configuredRenderer = withContext(Dispatchers.IO) {
             (Renderers.getCurrentRenderer() as? ConfigurableRenderer)?.let { renderer ->

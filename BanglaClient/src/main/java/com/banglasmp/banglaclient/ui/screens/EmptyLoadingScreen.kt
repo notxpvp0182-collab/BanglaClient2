@@ -37,6 +37,11 @@ fun EmptyLoadingScreen(
                 modifier = Modifier.width(128.dp),
                 wavelength = 32.dp
             )
+            androidx.compose.material3.Text(
+                text = "Bangla Client\nUnofficial modified version of Zalith Launcher 2",
+                style = androidx.compose.material3.MaterialTheme.typography.labelMedium,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
         }
     }
 }

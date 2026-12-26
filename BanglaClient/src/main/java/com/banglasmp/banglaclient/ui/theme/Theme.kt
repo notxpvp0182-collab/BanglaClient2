@@ -655,15 +655,29 @@ fun BanglaClientTheme(
         }
     }
 
-    var currentDarkTheme by remember { mutableStateOf(darkTheme) }
-    var currentDisplayScheme by remember { mutableStateOf(targetColorScheme) }
+    //Bangla Client: ডার্ক মোডে কালো ব্যাকগ্রাউন্ড
+    val finalScheme = remember(targetColorScheme, darkTheme) {
+        if (!darkTheme) targetColorScheme else targetColorScheme.copy(
+            background = Color(0xFF050607),
+            surface = Color(0xFF050607),
+            surfaceDim = Color(0xFF050607),
+            surfaceContainerLowest = Color(0xFF030404),
+            surfaceContainerLow = Color(0xFF0B0E10),
+            surfaceContainer = Color(0xFF101416),
+            surfaceContainerHigh = Color(0xFF161B1E),
+            surfaceContainerHighest = Color(0xFF1D2326)
+        )
+    }
 
-    LaunchedEffect(darkTheme, targetColorScheme) {
+    var currentDarkTheme by remember { mutableStateOf(darkTheme) }
+    var currentDisplayScheme by remember { mutableStateOf(finalScheme) }
+
+    LaunchedEffect(darkTheme, finalScheme) {
         if (darkTheme != currentDarkTheme) {
             context.activeMaskView(
                 maskComplete = {
                     currentDarkTheme = darkTheme
-                    currentDisplayScheme = targetColorScheme
+                    currentDisplayScheme = finalScheme
                 },
                 maskAnimFinish = {
 
@@ -671,7 +685,7 @@ fun BanglaClientTheme(
             )
         } else {
             currentDarkTheme = darkTheme
-            currentDisplayScheme = targetColorScheme
+            currentDisplayScheme = finalScheme
         }
     }
 

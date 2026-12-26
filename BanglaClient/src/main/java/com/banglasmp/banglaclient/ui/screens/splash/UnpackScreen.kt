@@ -164,9 +164,22 @@ private fun UnpackTaskList(
         shape = MaterialTheme.shapes.extraLarge
     ) {
         val scrollState = rememberLazyListState()
+        val done = items.map { it.state.collectAsStateWithLifecycle().value }
+            .count { it == InstallableItem.State.FINISHED }
+        androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
+        Text(
+            text = "Setting up Bangla Client: $done of ${items.size} ready",
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp)
+        )
+        androidx.compose.material3.LinearProgressIndicator(
+            progress = { if (items.isEmpty()) 0f else done.toFloat() / items.size },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+        )
         LazyColumn(
             modifier = Modifier
-                .fillMaxSize()
+                .weight(1f)
+                .fillMaxWidth()
                 .nonInteractiveScrollbar(
                     state = scrollState.scrollIndicatorState!!,
                     orientation = Orientation.Vertical,
@@ -177,9 +190,15 @@ private fun UnpackTaskList(
             items(items) { item ->
                 TaskItem(
                     item = item,
-                    modifier = Modifier.padding(vertical = 6.dp)
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
                 )
             }
+        }
+        Text(
+            text = "Unofficial modified version of Zalith Launcher 2",
+            style = MaterialTheme.typography.labelSmall,
+            modifier = Modifier.padding(start = 16.dp, bottom = 8.dp)
+        )
         }
     }
 }

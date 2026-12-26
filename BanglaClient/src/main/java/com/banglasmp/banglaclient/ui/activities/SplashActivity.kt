@@ -181,6 +181,8 @@ class SplashActivity : BaseAppCompatActivity() {
                     showAgreementUpdateDialog()
                 }
             } else {
+                //স্টার্টআপ নোটিশটি পড়ার সময়
+                kotlinx.coroutines.delay(1200)
                 checkTasksToMain()
             }
         }

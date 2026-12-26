@@ -450,6 +450,7 @@ dependencies {
     coreLibraryDesugaring(libs.desugar.jdk.libs)
     //Project
     implementation(project(":LayerController"))
+    implementation(project(":LTW"))
     implementation(project(":ColorPicker"))
     implementation(project(":CardGrid"))
     implementation(project(":Terracotta"))

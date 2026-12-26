@@ -49,8 +49,9 @@ object Renderers {
         }
 
         addRenderers(
-            NGGL4ESRenderer,
             GL4ESRenderer,
+            com.banglasmp.banglaclient.game.renderer.renderers.LTWRenderer,
+            NGGL4ESRenderer,
             KopperZinkRenderer,
             MobileGluesRenderer,
             VirGLRenderer,

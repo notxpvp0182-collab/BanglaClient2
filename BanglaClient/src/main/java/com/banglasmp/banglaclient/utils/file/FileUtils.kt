@@ -176,7 +176,7 @@ fun File.ensureDirectory(): File {
     if (exists()) {
         if (!canWrite()) throw IOException("Target directory is not writable, path = $this")
     } else {
-        if (!mkdirs()) throw IOException("Unable to create target directory, path = $this")
+        if (!mkdirs() && !isDirectory) throw IOException("Unable to create target directory, path = $this")
     }
     return this
 }
@@ -196,7 +196,7 @@ fun File.ensureParentDirectory(): File {
 fun File.ensureDirectorySilently(): Boolean {
     if (isFile) return false
     return if (exists()) canWrite()
-    else mkdirs()
+    else mkdirs() || isDirectory
 }
 
 fun File.child(vararg paths: String): File {
