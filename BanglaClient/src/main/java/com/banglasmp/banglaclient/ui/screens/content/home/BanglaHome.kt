@@ -5,6 +5,9 @@ import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,13 +16,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -32,12 +41,17 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import android.widget.Toast
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import com.banglasmp.banglaclient.R
 import com.banglasmp.banglaclient.bangla.banglaPrefs
 import com.banglasmp.banglaclient.game.version.installed.Version
 import com.banglasmp.banglaclient.game.version.installed.VersionsManager
@@ -45,6 +59,10 @@ import com.banglasmp.banglaclient.game.version.multiplayer.pingServer
 import com.banglasmp.banglaclient.game.version.multiplayer.resolve
 import com.banglasmp.banglaclient.path.GLOBAL_CLIENT
 import com.banglasmp.banglaclient.path.PathManager
+import com.banglasmp.banglaclient.ui.bangla.Accent
+import com.banglasmp.banglaclient.ui.bangla.Muted
+import com.banglasmp.banglaclient.ui.bangla.PanelShape
+import com.banglasmp.banglaclient.ui.bangla.panel
 import com.banglasmp.banglaclient.utils.network.ServerAddress
 import com.banglasmp.banglaclient.utils.network.safeBodyAsText
 import io.ktor.client.request.get
@@ -58,8 +76,6 @@ import org.json.JSONObject
 
 //সার্ভার ঠিকানা স্থির; পোর্ট SRV রেকর্ড বা স্ট্যাটাস সাইট থেকে আসে
 private const val BANGLA_HOST = "play.banglasmp.net"
-private val Accent = Color(0xFF35C46A)
-
 private data class ServerState(
     val address: String,
     val detail: String = "Checking...",
@@ -91,7 +107,7 @@ private fun recentServers(context: Context, versions: List<Version>): List<Strin
 }
 
 /** ব্যবহারকারীর নিজের গেম ফাইল থেকে ওই ভার্সনের টাইটেল ব্যাকগ্রাউন্ড */
-private fun versionPanorama(version: Version): ImageBitmap? {
+internal fun versionPanorama(version: Version): ImageBitmap? {
     if (PathManager.FILE_LAUNCHER_BACKGROUND.exists()) return null
     val mc = version.getVersionInfo()?.minecraftVersion
     val jars = listOfNotNull(
@@ -184,7 +200,28 @@ private fun ServerRow(name: String, address: String, featured: Boolean, onJoin: 
 }
 
 @Composable
-fun BanglaHome(onJoin: (String) -> Unit, modifier: Modifier = Modifier) {
+private fun QuickAction(icon: Int, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier.height(46.dp).panel().clickable(onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
+    ) {
+        Icon(painterResource(icon), null, Modifier.size(20.dp), tint = Muted)
+        Spacer(Modifier.width(10.dp))
+        Text(label, color = Color.White, style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+@Composable
+fun BanglaHome(
+    onLaunch: (Version?) -> Unit,
+    onJoin: (String) -> Unit,
+    onProfiles: () -> Unit,
+    onMods: (Version) -> Unit,
+    onSettings: () -> Unit,
+    onConsole: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
     val context = LocalContext.current
     val versions by VersionsManager.versions.collectAsStateWithLifecycle()
     val current by VersionsManager.currentVersion.collectAsStateWithLifecycle()
@@ -194,19 +231,83 @@ fun BanglaHome(onJoin: (String) -> Unit, modifier: Modifier = Modifier) {
             value = withContext(Dispatchers.IO) { recentServers(context, versions) }
         }
     }
-    val background by produceState<ImageBitmap?>(null, current) {
-        value = withContext(Dispatchers.IO) { current?.let { versionPanorama(it) } }
+    val server by produceState(ServerState(BANGLA_HOST)) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                value = withContext(Dispatchers.IO) { query(BANGLA_HOST) }
+                delay(30_000)
+            }
+        }
     }
 
-    Box(modifier = modifier.padding(12.dp).clip(RoundedCornerShape(20.dp))) {
-        background?.let {
-            Image(bitmap = it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
-            Box(Modifier.matchParentSize().background(Color(0x99000000)))
+    Column(
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Column(Modifier.fillMaxWidth()) {
+            Row {
+                Text("Bangla", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Client", color = Accent, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
+            }
+            Text("Play • Mod • Enjoy", color = Muted, style = MaterialTheme.typography.bodyMedium)
+            Spacer(Modifier.height(6.dp))
+            Row(
+                modifier = Modifier.panel(CircleShape).clickable { onJoin(server.address) }.padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(Modifier.size(10.dp).clip(CircleShape).background(if (server.online) Accent else Color.Gray))
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    if (server.online) server.detail.substringBefore("  |") + " online" else server.detail,
+                    color = Color.White, style = MaterialTheme.typography.labelLarge
+                )
+            }
         }
-        Column(
-            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+
+        val column = Modifier.widthIn(max = 460.dp).fillMaxWidth()
+        Row(
+            modifier = column.height(52.dp).clip(PanelShape).background(Color(0xD9103A20))
+                .border(1.5.dp, Accent, PanelShape)
+                .clickable { if (current != null) onLaunch(current) else onProfiles() }
+                .padding(horizontal = 18.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
+            Spacer(Modifier.weight(1f))
+            Icon(painterResource(R.drawable.ic_play_arrow_filled), null, Modifier.size(28.dp), tint = Color.White)
+            Spacer(Modifier.width(10.dp))
+            Text("Launch Game", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.weight(1f))
+            Text("›", color = Color.White, fontSize = 26.sp)
+        }
+        Row(
+            modifier = column.panel().clickable(onClick = onProfiles).padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Image(painterResource(R.drawable.img_minecraft), null, Modifier.size(36.dp))
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(current?.getVersionName() ?: "No instance yet", color = Color.White, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
+                Text(
+                    current?.getVersionInfo()?.let { info ->
+                        listOfNotNull(info.minecraftVersion, info.primaryLoader?.loader?.displayName).joinToString(" • ")
+                    } ?: "Tap to create one",
+                    color = Muted, style = MaterialTheme.typography.bodySmall
+                )
+            }
+            Text("⌄", color = Color.White, fontSize = 20.sp)
+        }
+        Row(Modifier.widthIn(max = 510.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            QuickAction(R.drawable.ic_extension_outlined, "Mods", { current?.let(onMods) ?: onProfiles() }, Modifier.weight(1f))
+            QuickAction(R.drawable.ic_settings_filled, "Settings", onSettings, Modifier.weight(1f))
+            QuickAction(R.drawable.ic_terminal_outlined, "Console", {
+                val log = current?.let { File(it.getGameDir(), "logs/latest.log") }
+                if (log != null && log.isFile) onConsole(log.absolutePath)
+                else Toast.makeText(context, "No game log yet", Toast.LENGTH_SHORT).show()
+            }, Modifier.weight(1f))
+        }
+        Column(column, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             ServerRow("Bangla SMP", BANGLA_HOST, featured = true, onJoin = onJoin)
             if (recent.isNotEmpty()) {
                 Text("Recently played", color = Color.White, style = MaterialTheme.typography.titleSmall)

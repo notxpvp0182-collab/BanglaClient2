@@ -185,6 +185,7 @@ static bool sdlGlesCompatEnabled(void) {
     if (strstr(renderer, "desktopgl") != NULL) return false;
     if (strncmp(renderer, "gallium_", 8) == 0) return false; // OSMesa 系
     if (strcmp(renderer, "custom_gallium") == 0 || strcmp(renderer, "vulkan_zink") == 0) return false;
+    if (strcmp(renderer, "opengles3_ltw") == 0) return false; // LTW ডেস্কটপ Core কনটেক্সট চায়
     if (strncmp(renderer, "opengles", 8) == 0) return true; // 内置 GL4ES/NGGL4ES
     return isMobileGluesEgl(); // MobileGlues
 }

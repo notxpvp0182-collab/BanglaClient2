@@ -18,6 +18,13 @@
 
 package com.banglasmp.banglaclient.ui.screens.main
 
+import com.banglasmp.banglaclient.ui.screens.content.FirstLoginMenu
+import com.banglasmp.banglaclient.ui.bangla.BanglaAccounts
+import com.banglasmp.banglaclient.ui.bangla.BanglaBottomBar
+import com.banglasmp.banglaclient.ui.bangla.BanglaProfiles
+import com.banglasmp.banglaclient.ui.bangla.BanglaTab
+import com.banglasmp.banglaclient.ui.bangla.BanglaTopBar
+import com.banglasmp.banglaclient.ui.bangla.VersionBackdrop
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -165,53 +172,44 @@ fun MainScreen(
         backgroundColor().copy(alpha = launcherBackgroundOpacity)
     } else backgroundColor()
 
+    if (!isBackgroundValid) VersionBackdrop()
+
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = backgroundColor,
+        color = if (isBackgroundValid) backgroundColor else Color(0xFF07080A).copy(alpha = 0.78f),
         contentColor = onBackgroundColor()
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
         ) {
-            TopBar(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(40.dp),
-                mainScreenKey = mainScreenKey,
-                inLauncherScreen = inLauncherScreen,
-                taskRunning = taskRunning,
-                isTasksExpanded = isTaskMenuExpanded,
-                contentColor = onBackgroundColor(),
-                onScreenBack = {
-                    screenBackStackModel.mainScreen.backStack.removeFirstOrNull()
-                },
-                toMainScreen = toMainScreen,
-                toSettingsScreen = {
-                    screenBackStackModel.mainScreen.removeAndNavigateTo(
-                        removes = screenBackStackModel.clearBeforeNavKeys,
-                        screenKey = screenBackStackModel.settingsScreen
-                    )
-                },
-                toDownloadScreen = {
-                    screenBackStackModel.navigateToDownload()
-                },
-                toMultiplayerScreen = {
-                    screenBackStackModel.mainScreen.removeAndNavigateTo(
-                        removes = screenBackStackModel.clearBeforeNavKeys,
-                        screenKey = NormalNavKey.Multiplayer
-                    )
-                },
-                openFileManager = {
-                    eventViewModel.sendEvent(
-                        EventViewModel.Event.OpenFileManager(
-                            rootPath = PathManager.DIR_FILES_EXTERNAL.absolutePath
-                        )
-                    )
-                },
-                changeExpandedState = {
-                    changeTasksExpandedState()
-                },
+            val tab = when (mainScreenKey) {
+                null, is NormalNavKey.LauncherMain -> BanglaTab.Home
+                is NormalNavKey.VersionsManager, is NestedNavKey.VersionSettings -> BanglaTab.Profiles
+                is NestedNavKey.Download -> BanglaTab.Browse
+                is NestedNavKey.AccountManager -> BanglaTab.Accounts
+                is NestedNavKey.Settings -> BanglaTab.Settings
+                else -> null
+            }
+            fun openTab(target: BanglaTab) {
+                val screen: TitledNavKey = when (target) {
+                    BanglaTab.Home -> return toMainScreen()
+                    BanglaTab.Browse -> return screenBackStackModel.navigateToDownload(screenBackStackModel.downloadModScreen)
+                    BanglaTab.Profiles -> NormalNavKey.VersionsManager
+                    BanglaTab.Accounts -> NestedNavKey.AccountManager(FirstLoginMenu.NONE)
+                    BanglaTab.Settings -> screenBackStackModel.settingsScreen
+                }
+                toMainScreen()
+                screenBackStackModel.mainScreen.navigateTo(screen, useClassEquality = true)
+            }
+            val backDispatcher = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+            BanglaTopBar(
+                selected = tab,
+                showBack = !inLauncherScreen,
+                onBack = { backDispatcher?.onBackPressed() },
+                onTab = ::openTab,
+                tasksActive = !taskRunning,
+                onTasks = { changeTasksExpandedState() }
             )
 
             Box(
@@ -242,6 +240,22 @@ fun MainScreen(
                     changeTasksExpandedState()
                 }
             }
+            BanglaBottomBar(
+                selected = tab,
+                onTab = ::openTab,
+                onMultiplayer = {
+                    screenBackStackModel.mainScreen.removeAndNavigateTo(
+                        removes = screenBackStackModel.clearBeforeNavKeys,
+                        screenKey = NormalNavKey.Multiplayer
+                    )
+                },
+                onFiles = {
+                    eventViewModel.sendEvent(
+                        EventViewModel.Event.OpenFileManager(rootPath = PathManager.DIR_FILES_EXTERNAL.absolutePath)
+                    )
+                },
+                onTasks = { changeTasksExpandedState() }
+            )
         }
     }
 }
@@ -573,6 +587,9 @@ private fun NavigationUI(
                     )
                 }
                 entry<NestedNavKey.AccountManager> { key ->
+                    var manage by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+                    val detail = key.currentKey != null && key.currentKey !is NormalNavKey.AccountManager.AccountList
+                    if (manage || detail) {
                     AccountManageScreen(
                         key = key,
                         backStackViewModel = screenBackStackModel,
@@ -583,6 +600,15 @@ private fun NavigationUI(
                         eventViewModel = eventViewModel,
                         submitError = submitError
                     )
+                    } else {
+                        BanglaAccounts(
+                            onManage = { manage = true },
+                            onSkins = {
+                                manage = true
+                                key.backStack.navigateTo(NormalNavKey.AccountManager.Wardrobe(it.uniqueUUID))
+                            }
+                        )
+                    }
                 }
                 entry<NormalNavKey.WebScreen> { key ->
                     WebViewScreen(
@@ -592,6 +618,8 @@ private fun NavigationUI(
                     )
                 }
                 entry<NormalNavKey.VersionsManager> {
+                    var manage by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+                    if (manage) {
                     VersionsManageScreen(
                         backScreenViewModel = screenBackStackModel,
                         navigateToVersions = navigateToVersions,
@@ -599,6 +627,14 @@ private fun NavigationUI(
                         eventViewModel = eventViewModel,
                         submitError = submitError
                     )
+                    } else {
+                        BanglaProfiles(
+                            onPlay = { eventViewModel.sendEvent(EventViewModel.Event.Launch.Game(it)) },
+                            onEdit = navigateToVersions,
+                            onNew = { screenBackStackModel.navigateToDownload() },
+                            onManage = { manage = true }
+                        )
+                    }
                 }
                 entry<NormalNavKey.FileSelector> { key ->
                     FileSelectorScreen(

@@ -244,21 +244,10 @@ fun LauncherUpgradeOperation(
     when (operation) {
         is LauncherUpgradeOperation.None -> {}
         is LauncherUpgradeOperation.Upgrade -> {
-            UpgradeDialog(
+            com.banglasmp.banglaclient.ui.upgrade.InAppUpdateDialog(
                 data = operation.data,
-                onDismissRequest = {
-                    onChanged(LauncherUpgradeOperation.None)
-                },
-                onFilesClick = {
-                    onChanged(LauncherUpgradeOperation.SelectApk(operation.data))
-                },
-                onIgnored = {
-                    onIgnoredClick(operation.data.code)
-                },
-                onLinkClick = onLinkClick,
-                onCloudDriveClick = { cloudDrive ->
-                    onChanged(LauncherUpgradeOperation.OpenCloudDrive(cloudDrive))
-                }
+                onDismiss = { onChanged(LauncherUpgradeOperation.None) },
+                onIgnore = { onIgnoredClick(operation.data.code) }
             )
         }
         is LauncherUpgradeOperation.SelectApk -> {
