@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        arch: [arm64, arm]
+        arch: [all, x86_64]
     env:
       BUILD_NUMBER: ${{ github.run_number }}
       STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
@@ -32,19 +32,43 @@ jobs:
           fi
           echo "ANDROID_NDK_HOME=$ndk" >> "$GITHUB_ENV"
       - name: Signing key
-        run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > ZalithLauncher/bangla_release.jks
+        run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > BanglaClient/bangla_release.jks
       - name: Build
-        run: chmod +x gradlew && ./gradlew ZalithLauncher:assembleRelease -Darch=${{ matrix.arch }}
+        run: chmod +x gradlew && ./gradlew BanglaClient:assembleRelease -Darch=${{ matrix.arch }}
       - uses: actions/upload-artifact@v7
         with:
           name: apk-${{ matrix.arch }}
-          path: ZalithLauncher/build/outputs/apk/release/*.apk
-  release:
+          path: BanglaClient/build/outputs/apk/release/*.apk
+  smoke:
     needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/download-artifact@v8
+        with: {name: apk-x86_64, path: apk}
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          disk-size: 6G
+          script: |
+            adb install apk/*.apk
+            adb logcat -c
+            adb shell monkey -p com.banglasmp.banglaclient -c android.intent.category.LAUNCHER 1
+            sleep 45
+            adb logcat -d -b crash > crash.txt; cat crash.txt
+            ! grep -q banglaclient crash.txt
+            adb shell pidof com.banglasmp.banglaclient
+  release:
+    needs: [build, smoke]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v8
-        with: {path: apks, merge-multiple: true}
+        with: {name: apk-all, path: apks}
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -54,7 +78,7 @@ jobs:
           python3 - <<'PY'
           import json, os, glob, datetime
           n, repo = int(os.environ["N"]), os.environ["REPO"]
-          files = [{"file_name": os.path.basename(p), "arch": "arm64" if "arm64" in p else "arm",
+          files = [{"file_name": os.path.basename(p), "arch": "all",
                     "size": os.path.getsize(p),
                     "uri": f"https://github.com/{repo}/releases/download/v1.0.{n}/{os.path.basename(p)}"}
                    for p in glob.glob("apks/*.apk")]

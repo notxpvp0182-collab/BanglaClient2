@@ -27,7 +27,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "ZalithLauncher"
 
-include(":ZalithLauncher")
+include(":BanglaClient")
 include(":LWJGL")
 include(":LWJGL:patches")
 project(":LWJGL:patches").projectDir = file("LWJGL/patches")
