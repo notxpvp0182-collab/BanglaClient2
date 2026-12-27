@@ -34,7 +34,13 @@ jobs:
       - name: Signing key
         run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > BanglaClient/bangla_release.jks
       - name: Build
-        run: chmod +x gradlew && ./gradlew BanglaClient:assembleRelease -Darch=${{ matrix.arch }}
+        shell: bash
+        run: |
+          chmod +x gradlew
+          ./gradlew BanglaClient:assembleRelease -Darch=${{ matrix.arch }} 2>&1 | tee build.log || {
+            grep -E "^e: |error:" build.log | head -9 | while read -r line; do echo "::error::$line"; done
+            exit 1
+          }
       - uses: actions/upload-artifact@v7
         with:
           name: apk-${{ matrix.arch }}
