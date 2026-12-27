@@ -22,6 +22,7 @@ import kotlinx.coroutines.*
 
 import com.banglasmp.banglaclient.path.PathManager
 import com.banglasmp.banglaclient.setting.GameSettings
+import com.banglasmp.banglaclient.setting.unit.getOrMin
 import com.banglasmp.banglaclient.setting.RendererSettings
 import com.banglasmp.banglaclient.utils.platform.getMaxMemoryForSettings
 import com.banglasmp.banglaclient.utils.platform.getTotalMemory

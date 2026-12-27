@@ -2,6 +2,7 @@ package com.banglasmp.banglaclient.bangla
 
 import android.content.Context
 import com.banglasmp.banglaclient.setting.GameSettings
+import com.banglasmp.banglaclient.setting.unit.getOrMin
 import com.banglasmp.banglaclient.utils.platform.getTotalMemory
 import java.io.File
 
