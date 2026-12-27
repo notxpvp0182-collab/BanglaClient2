@@ -352,6 +352,13 @@ abstract class Launcher(
         args.add("-Xms${ramAllocation.coerceAtMost(256)}M")
         args.add("-Xmx${ramAllocationString}M")
 
+        //৩২-বিট ARM: মডেল লোডিংয়ের float হিসাব ভুল হওয়া এড়াতে JOML-এর Unsafe পথ ও C2 JIT বন্ধ
+        if (com.banglasmp.banglaclient.utils.device.Architecture.is32BitsDevice) {
+            args.add("-Dorg.joml.nounsafe=true")
+            args.add("-XX:TieredStopAtLevel=1")
+            args.add("-XX:ReservedCodeCacheSize=96m")
+        }
+
         args.add("-Dorg.lwjgl.openal.libname=${PathManager.DIR_NATIVE_LIB}/libopenal.so")
 
         // Force LWJGL to use the Freetype library intended for it, instead of using the one
