@@ -58,7 +58,12 @@ fun VersionBackdrop() {
         }
     }
     val image by produceState<ImageBitmap?>(null, current, face) {
-        withContext(Dispatchers.IO) { current?.let { versionPanorama(it, face) } }.let { value = it }
+        withContext(Dispatchers.IO) { current?.let { version ->
+            versionPanorama(version, face)
+                ?: version.getVersionInfo()?.minecraftVersion
+                    ?.takeUnless { com.banglasmp.banglaclient.path.PathManager.FILE_LAUNCHER_BACKGROUND.exists() }
+                    ?.let { com.banglasmp.banglaclient.bangla.versionArtwork(it) }
+        } }.let { value = it }
     }
     Box(Modifier.fillMaxSize().background(Color(0xFF07080A))) {
         androidx.compose.animation.Crossfade(image, animationSpec = androidx.compose.animation.core.tween(900), label = "backdrop") {

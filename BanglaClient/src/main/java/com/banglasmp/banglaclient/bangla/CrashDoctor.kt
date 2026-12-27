@@ -63,7 +63,7 @@ object CrashDoctor {
         val safeRam = if (totalMb < 2600) 640 else 1024
         GameSettings.ramAllocation.save(safeRam)
         GameSettings.showLogAutomatic.save(false)
-        val bad = prefs.getString("bad_mod", null)?.lowercase()
+        val bad: String? = null //মোড বন্ধ করতে ব্যবহারকারীর অনুমতি লাগে (Console > Auto Fix)
         val dir = prefs.getString("last_game_dir", null)
         val disabled = if (bad != null && dir != null) {
             File(dir, "mods").listFiles().orEmpty()

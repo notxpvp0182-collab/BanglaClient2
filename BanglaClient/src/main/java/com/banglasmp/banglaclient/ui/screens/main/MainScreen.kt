@@ -104,7 +104,6 @@ import com.banglasmp.banglaclient.ui.screens.content.DownloadScreen
 import com.banglasmp.banglaclient.ui.screens.content.FileSelectorScreen
 import com.banglasmp.banglaclient.ui.screens.content.LauncherScreen
 import com.banglasmp.banglaclient.ui.screens.content.LicenseScreen
-import com.banglasmp.banglaclient.ui.screens.content.LogViewScreen
 import com.banglasmp.banglaclient.ui.screens.content.MultiplayerScreen
 import com.banglasmp.banglaclient.ui.screens.content.SettingsScreen
 import com.banglasmp.banglaclient.ui.screens.content.VersionExportScreen
@@ -186,18 +185,18 @@ fun MainScreen(
             val tab = when (mainScreenKey) {
                 null, is NormalNavKey.LauncherMain -> BanglaTab.Home
                 is NormalNavKey.VersionsManager, is NestedNavKey.VersionSettings -> BanglaTab.Profiles
-                is NestedNavKey.Download -> BanglaTab.Browse
+                is NestedNavKey.Download, NormalNavKey.BanglaBrowse -> BanglaTab.Browse
                 is NestedNavKey.AccountManager -> BanglaTab.Accounts
-                is NestedNavKey.Settings -> BanglaTab.Settings
+                is NestedNavKey.Settings, NormalNavKey.BanglaSettings -> BanglaTab.Settings
                 else -> null
             }
             fun openTab(target: BanglaTab) {
                 val screen: TitledNavKey = when (target) {
                     BanglaTab.Home -> return toMainScreen()
-                    BanglaTab.Browse -> return screenBackStackModel.navigateToDownload(screenBackStackModel.downloadModScreen)
+                    BanglaTab.Browse -> NormalNavKey.BanglaBrowse
                     BanglaTab.Profiles -> NormalNavKey.VersionsManager
                     BanglaTab.Accounts -> NestedNavKey.AccountManager(FirstLoginMenu.NONE)
-                    BanglaTab.Settings -> screenBackStackModel.settingsScreen
+                    BanglaTab.Settings -> NormalNavKey.BanglaSettings
                 }
                 toMainScreen()
                 screenBackStackModel.mainScreen.navigateTo(screen, useClassEquality = true)
@@ -689,11 +688,18 @@ private fun NavigationUI(
                         eventViewModel = eventViewModel
                     )
                 }
-                entry<NormalNavKey.LogView> { key ->
-                    LogViewScreen(
-                        key = key,
-                        backStackViewModel = screenBackStackModel,
+                entry<NormalNavKey.BanglaBrowse> {
+                    com.banglasmp.banglaclient.ui.bangla.BanglaBrowse(
+                        onAdvanced = { screenBackStackModel.navigateToDownload(screenBackStackModel.downloadModScreen) }
                     )
+                }
+                entry<NormalNavKey.BanglaSettings> {
+                    com.banglasmp.banglaclient.ui.bangla.BanglaSettings(
+                        onAllSettings = { screenBackStackModel.mainScreen.navigateTo(screenBackStackModel.settingsScreen, useClassEquality = true) }
+                    )
+                }
+                entry<NormalNavKey.LogView> { key ->
+                    com.banglasmp.banglaclient.ui.bangla.BanglaConsole(key.logPath)
                 }
             }
         )
