@@ -40,15 +40,14 @@ val Muted = Color(0xFFA9AEBB)
 val PanelShape = RoundedCornerShape(16.dp)
 
 fun Modifier.panel(shape: androidx.compose.ui.graphics.Shape = PanelShape): Modifier =
-    clip(shape)
-        .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xE6171C23), Color(0xE60B0E12))))
-        .border(1.dp, Color(0x24FFFFFF), shape)
+    clip(shape).background(Color(0xF012151B)).border(1.dp, Color(0xFF262C36), shape)
 
 enum class BanglaTab(val label: String) { Home("Home"), Profiles("Profiles"), Browse("Browse"), Accounts("Accounts"), Settings("Settings") }
 
 /** নিজের ছবি না থাকলে বর্তমান ভার্সনের ব্যাকগ্রাউন্ড */
 @Composable
 fun VersionBackdrop() {
+    BackgroundChoice.load(androidx.compose.ui.platform.LocalContext.current)
     val current by VersionsManager.currentVersion.collectAsStateWithLifecycle()
     var face by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) {
@@ -57,23 +56,24 @@ fun VersionBackdrop() {
             face = (face + 1) % 4
         }
     }
-    val image by produceState<ImageBitmap?>(null, current, face) {
-        withContext(Dispatchers.IO) { current?.let { version ->
-            versionPanorama(version, face)
-                ?: version.getVersionInfo()?.minecraftVersion
-                    ?.takeUnless { com.banglasmp.banglaclient.path.PathManager.FILE_LAUNCHER_BACKGROUND.exists() }
-                    ?.let { com.banglasmp.banglaclient.bangla.versionArtwork(it) }
-        } }.let { value = it }
+    val choice = BackgroundChoice.value
+    val image by produceState<ImageBitmap?>(null, current, face, choice) {
+        value = withContext(Dispatchers.IO) {
+            when {
+                choice.startsWith("art:") -> com.banglasmp.banglaclient.bangla.versionArtwork(choice.removePrefix("art:"))
+                choice.startsWith("face:") -> current?.let { versionPanorama(it, choice.removePrefix("face:").toInt()) }
+                else -> current?.let { version ->
+                    versionPanorama(version, face)
+                        ?: version.getVersionInfo()?.minecraftVersion?.let { com.banglasmp.banglaclient.bangla.versionArtwork(it) }
+                }
+            }
+        }
     }
     Box(Modifier.fillMaxSize().background(Color(0xFF07080A))) {
         androidx.compose.animation.Crossfade(image, animationSpec = androidx.compose.animation.core.tween(900), label = "backdrop") {
             if (it != null) Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         }
-        Box(Modifier.fillMaxSize().background(
-            androidx.compose.ui.graphics.Brush.verticalGradient(
-                listOf(Color(0xCC05070A), Color(0x3305070A), Color(0xF205070A))
-            )
-        ))
+        Box(Modifier.fillMaxSize().background(Color(0x7306080B)))
     }
 }
 
@@ -98,12 +98,14 @@ fun BanglaTopBar(
             }
         }
         Image(painterResource(R.drawable.img_launcher), null, Modifier.size(40.dp).clip(RoundedCornerShape(8.dp)))
-        Text("BanglaClient", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1)
+        Text("BanglaClient", color = Color.White, fontWeight = FontWeight.Bold, fontFamily = Heading, fontSize = 16.sp, maxLines = 1)
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
             Row(Modifier.panel().horizontalScroll(rememberScrollState()).padding(3.dp)) {
                 BanglaTab.entries.forEach { tab ->
                     Column(
-                        modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { onTab(tab) }.padding(horizontal = 11.dp, vertical = 4.dp),
+                        modifier = Modifier.clip(RoundedCornerShape(10.dp))
+                            .background(if (tab == selected) Color(0xFF1F252E) else Color.Transparent)
+                            .clickable { onTab(tab) }.padding(horizontal = 12.dp, vertical = 5.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(tab.label, color = if (tab == selected) Color.White else Muted, fontSize = 13.sp, maxLines = 1)
@@ -127,6 +129,15 @@ fun BanglaTopBar(
             }
             Text(account?.username ?: "Sign in", color = Color.White, fontSize = 13.sp, maxLines = 1,
                 overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 90.dp))
+        }
+        val activity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
+        Row(Modifier.height(40.dp).panel()) {
+            Box(Modifier.size(36.dp, 40.dp).clickable { activity?.moveTaskToBack(true) }, contentAlignment = Alignment.Center) {
+                Text("\u2013", color = Color.White, fontSize = 18.sp)
+            }
+            Box(Modifier.size(36.dp, 40.dp).clickable { activity?.finishAffinity() }, contentAlignment = Alignment.Center) {
+                Icon(painterResource(R.drawable.ic_close), "Close", Modifier.size(18.dp), tint = Color.White)
+            }
         }
     }
 }

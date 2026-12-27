@@ -658,6 +658,13 @@ fun BanglaClientTheme(
     //Bangla Client: ডার্ক মোডে কালো ব্যাকগ্রাউন্ড
     val finalScheme = remember(targetColorScheme, darkTheme) {
         if (!darkTheme) targetColorScheme else targetColorScheme.copy(
+            primary = Color(0xFF2FE36A),
+            onPrimary = Color(0xFF00210B),
+            primaryContainer = Color(0xFF12401F),
+            onPrimaryContainer = Color(0xFFC9F9D7),
+            secondary = Color(0xFF9FD9B0),
+            secondaryContainer = Color(0xFF1C2B22),
+            onSecondaryContainer = Color(0xFFDCF3E3),
             background = Color(0xFF050607),
             surface = Color(0xFF050607),
             surfaceDim = Color(0xFF050607),

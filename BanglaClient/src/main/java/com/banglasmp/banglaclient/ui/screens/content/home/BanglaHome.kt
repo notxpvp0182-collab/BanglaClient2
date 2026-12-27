@@ -253,11 +253,13 @@ fun BanglaHome(
     ) {
         Column(Modifier.fillMaxWidth()) {
             Row {
-                Text("Bangla", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
-                Text("Client", color = Accent, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Bangla", color = Color.White, fontSize = 40.sp, fontWeight = FontWeight.ExtraBold, fontFamily = com.banglasmp.banglaclient.ui.bangla.Heading)
+                Text("Client", color = Accent, fontSize = 40.sp, fontWeight = FontWeight.ExtraBold, fontFamily = com.banglasmp.banglaclient.ui.bangla.Heading)
             }
             Text("Play • Mod • Enjoy", color = Muted, style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.height(6.dp))
+            var picker by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
                 modifier = Modifier.panel(CircleShape).clickable { onJoin(server.address) }.padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -269,11 +271,21 @@ fun BanglaHome(
                     color = Color.White, style = MaterialTheme.typography.labelLarge
                 )
             }
+                Row(
+                    modifier = Modifier.panel(CircleShape).clickable { picker = true }.padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(painterResource(R.drawable.ic_image_outlined), null, Modifier.size(16.dp), tint = Accent)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Backgrounds", color = Color.White, style = MaterialTheme.typography.labelLarge)
+                }
+            }
+            if (picker) com.banglasmp.banglaclient.ui.bangla.BackgroundPicker { picker = false }
         }
 
         val column = Modifier.widthIn(max = 460.dp).fillMaxWidth()
         Row(
-            modifier = column.height(52.dp).clip(PanelShape).background(Color(0xD9103A20))
+            modifier = column.height(56.dp).clip(PanelShape).background(Color(0xD9103A20))
                 .border(1.5.dp, Accent, PanelShape)
                 .clickable { if (current != null) onLaunch(current) else onProfiles() }
                 .padding(horizontal = 18.dp),
@@ -282,7 +294,7 @@ fun BanglaHome(
             Spacer(Modifier.weight(1f))
             Icon(painterResource(R.drawable.ic_play_arrow_filled), null, Modifier.size(28.dp), tint = Color.White)
             Spacer(Modifier.width(10.dp))
-            Text("Launch Game", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text("Launch Game", color = Color.White, fontSize = 18.sp, fontFamily = com.banglasmp.banglaclient.ui.bangla.Heading, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
             Text("›", color = Color.White, fontSize = 26.sp)
         }

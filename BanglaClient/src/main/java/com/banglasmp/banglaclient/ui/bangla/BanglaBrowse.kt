@@ -105,7 +105,10 @@ fun BanglaBrowse(onAdvanced: () -> Unit) {
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Browse", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Column {
+                Text("Browse", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, fontFamily = Heading)
+                Text("Install mods for your game", color = Color.LightGray, fontSize = 11.sp)
+            }
             SearchBox(query, "Search mods...", Modifier.weight(1f)) { query = it; page = 0 }
             Chip(if (sort == "relevance") "Best match" else "Downloads") { sort = if (sort == "relevance") "downloads" else "relevance"; page = 0 }
             Chip("Advanced", onClick = onAdvanced)

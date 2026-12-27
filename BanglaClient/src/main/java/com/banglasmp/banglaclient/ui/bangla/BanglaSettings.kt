@@ -20,6 +20,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.*
 
+import com.banglasmp.banglaclient.R
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import com.banglasmp.banglaclient.path.PathManager
 import com.banglasmp.banglaclient.setting.GameSettings
 import com.banglasmp.banglaclient.setting.unit.getOrMin
@@ -59,18 +62,41 @@ fun BanglaSettings(onAllSettings: () -> Unit) {
     Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.width(150.dp).fillMaxHeight().panel().verticalScroll(rememberScrollState()).padding(8.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf("Appearance", "Launch", "Performance", "Display", "Storage").forEach { Chip(it, it == section) { section = it } }
+            listOf(
+                "Appearance" to R.drawable.ic_image_outlined, "Launch" to R.drawable.ic_rocket_launch_filled,
+                "Performance" to R.drawable.ic_settings_filled, "Display" to R.drawable.ic_videogame_asset_outlined,
+                "Storage" to R.drawable.ic_folder_outlined
+            ).forEach { (name, icon) ->
+                val active = name == section
+                Row(
+                    Modifier.fillMaxWidth().height(44.dp).clip(PanelShape)
+                        .background(if (active) Color(0xFF12301F) else Color.Transparent).clickable { section = name },
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(Modifier.width(3.dp).fillMaxHeight().background(if (active) Accent else Color.Transparent))
+                    Icon(painterResource(icon), null, Modifier.size(18.dp), tint = if (active) Accent else Color.LightGray)
+                    Text(name, color = Color.White, fontSize = 13.sp)
+                }
+            }
             Text("Auto-save on\nMemory: $totalMb MB", color = Color.Gray, fontSize = 11.sp)
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Memory  $ram MB", "Resolution  $resolution%").forEach {
-                    Box(Modifier.weight(1f).panel().padding(14.dp)) { Text(it, color = Color.White) }
+                listOf("Memory" to "$ram MB", "Resolution" to "$resolution%", "Renderer" to "Auto").forEach { (label, value) ->
+                    Column(Modifier.weight(1f).panel().padding(12.dp)) {
+                        Text(label, color = Color.LightGray, fontSize = 12.sp)
+                        Text(value, color = Color.White, fontSize = 17.sp, fontFamily = Heading, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
             Text(section, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             when (section) {
-                "Appearance" -> SettingRow("Theme and background", "Dark theme by default. Pick a custom image or color") { Chip("Open", onClick = onAllSettings) }
+                "Appearance" -> {
+                    var picker by remember { mutableStateOf(false) }
+                    SettingRow("Background", "Official Minecraft artwork or your game's own views") { Chip("Choose") { picker = true } }
+                    SettingRow("Theme and language", "Colors, custom image and more") { Chip("Open", onClick = onAllSettings) }
+                    if (picker) BackgroundPicker { picker = false }
+                }
                 "Launch" -> {
                     Toggle("Show log while launching", "Turn off for less lag", GameSettings.showLogAutomatic.getValue()) { GameSettings.showLogAutomatic.save(it) }
                     Toggle("Skip game file check", "Off is safer: broken files get repaired", GameSettings.skipGameIntegrityCheck.getValue()) { GameSettings.skipGameIntegrityCheck.save(it) }

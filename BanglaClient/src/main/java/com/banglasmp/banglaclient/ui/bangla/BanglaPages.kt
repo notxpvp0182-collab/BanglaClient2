@@ -41,7 +41,7 @@ import com.banglasmp.banglaclient.ui.screens.content.home.versionPanorama
 private fun PageHeader(title: String, subtitle: String, actions: @Composable RowScope.() -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Column(Modifier.weight(1f)) {
-            Text(title, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+            Text(title, color = Color.White, fontSize = 28.sp, fontFamily = Heading, fontWeight = FontWeight.ExtraBold)
             Text(subtitle, color = Muted, fontSize = 12.sp)
         }
         actions()
@@ -65,7 +65,10 @@ private fun OutlineButton(text: String, onClick: () -> Unit, modifier: Modifier 
 @Composable
 private fun ProfileCard(version: Version, selected: Boolean, onSelect: () -> Unit, onPlay: () -> Unit, onEdit: () -> Unit) {
     val image by produceState<ImageBitmap?>(null, version) {
-        value = withContext(Dispatchers.IO) { versionPanorama(version) }
+        value = withContext(Dispatchers.IO) {
+            versionPanorama(version)
+                ?: version.getVersionInfo()?.minecraftVersion?.let { com.banglasmp.banglaclient.bangla.versionArtwork(it) }
+        }
     }
     Box(
         Modifier.fillMaxWidth().aspectRatio(1.35f).clip(PanelShape).background(Color(0xFF15191F))
@@ -83,7 +86,10 @@ private fun ProfileCard(version: Version, selected: Boolean, onSelect: () -> Uni
             Text(version.getVersionName(), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Box(Modifier.size(30.dp).clip(CircleShape).clickable(onClick = onPlay), contentAlignment = Alignment.Center) {
-                Text("▶", color = Accent, fontSize = 15.sp)
+                androidx.compose.material3.Icon(
+                    androidx.compose.ui.res.painterResource(com.banglasmp.banglaclient.R.drawable.ic_play_arrow_filled),
+                    "Play", Modifier.size(22.dp), tint = Accent
+                )
             }
         }
     }
