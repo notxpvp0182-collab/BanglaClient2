@@ -73,7 +73,7 @@ jobs:
           disk-size: 6G
           script: |
             adb install apk/*.apk
-            adb logcat -c
+            adb logcat -b crash -c || true
             adb shell monkey -p com.banglasmp.banglaclient -c android.intent.category.LAUNCHER 1
             sleep 45
             adb logcat -d -b crash > crash.txt; cat crash.txt
