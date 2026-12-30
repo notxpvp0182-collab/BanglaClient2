@@ -69,7 +69,7 @@ fun BanglaConsole(path: String) {
         else -> "Log active"
     }
     val list = rememberLazyListState()
-    LaunchedEffect(lines.size) { if (lines.isNotEmpty() && !list.canScrollForward || list.firstVisibleItemIndex == 0) list.scrollToItem((lines.size - 1).coerceAtLeast(0)) }
+    LaunchedEffect(lines.size) { if (lines.isNotEmpty() && (!list.canScrollForward || list.firstVisibleItemIndex == 0)) list.scrollToItem((lines.size - 1).coerceAtLeast(0)) }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text("$state  |  Java: ${if (java) "started" else "not seen"}  |  Renderer: ${renderer ?: "not seen"}  |  Free RAM: $freeMb MB",
@@ -84,7 +84,7 @@ fun BanglaConsole(path: String) {
         }
         LazyColumn(Modifier.weight(1f).fillMaxWidth().panel().padding(8.dp), state = list) {
             items(lines) { line ->
-                val color = when (level(line)) { "Errors" -> Color(0xFFFF6B6B); "Warnings" -> Color(0xFFFFC857); else -> Color(0xFFD8DEE4) }
+                val color = when (level(line)) { "Errors" -> Color(0xFFFF6B6B); "Warnings" -> Color(0xFFFFC857); else -> Ink }
                 Text(line, color = color, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
             }
         }

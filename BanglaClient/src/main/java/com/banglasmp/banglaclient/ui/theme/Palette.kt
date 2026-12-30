@@ -43,7 +43,7 @@ fun onBackgroundColor(): Color = MaterialTheme.colorScheme.onSurfaceVariant
 fun cardColor(
     influencedByBackground: Boolean = true
 ): Color = influencedByBackgroundColor(
-    color = MaterialTheme.colorScheme.surfaceBright,
+    color = MaterialTheme.colorScheme.surfaceBright.copy(alpha = if (influencedByBackground) .82f else 1f),
     enabled = influencedByBackground
 )
 @Composable

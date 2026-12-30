@@ -1,6 +1,8 @@
 package com.banglasmp.banglaclient.ui.bangla
 
 import android.content.Context
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -29,11 +31,11 @@ private const val HOST = "https://launchercontent.mojang.com"
 
 /** "auto", "face:N" (নিজের গেম ফাইল) বা "art:<version>" (Mojang-এর অফিসিয়াল ছবি) */
 object BackgroundChoice {
-    var value by mutableStateOf("auto")
+    var value by mutableStateOf("forest")
         private set
     private var loaded = false
     fun load(context: Context) {
-        if (!loaded) value = banglaPrefs(context).getString("background", "auto") ?: "auto"
+        if (!loaded) value = banglaPrefs(context).getString("background", "forest") ?: "forest"
         loaded = true
     }
     fun set(context: Context, choice: String) {
@@ -54,7 +56,7 @@ fun BackgroundPicker(onClose: () -> Unit) {
                     .filter { it.optString("type") == "release" }
                     .map { it.getString("version") to HOST + it.getJSONObject("image").getString("url") }
                     .take(30)
-            }.getOrDefault(emptyList())
+            }.getOrElse { if (it is kotlinx.coroutines.CancellationException) throw it; emptyList() }
         }
         status = if (value.isEmpty()) "Could not load online artwork. Check your internet." else "Official Minecraft artwork"
     }
@@ -66,7 +68,8 @@ fun BackgroundPicker(onClose: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Chip("Forest", BackgroundChoice.value == "forest") { BackgroundChoice.set(context, "forest") }
                             Chip("Auto", BackgroundChoice.value == "auto") { BackgroundChoice.set(context, "auto") }
                             (0..3).forEach { face ->
                                 Chip("View ${face + 1}", BackgroundChoice.value == "face:$face") { BackgroundChoice.set(context, "face:$face") }

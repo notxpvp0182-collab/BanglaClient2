@@ -265,7 +265,15 @@ private fun AccountManageContent(
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val wide = maxWidth >= 600.dp
-        if (wide) {
+        if (!wardrobeMode) {
+            AccountNavigation(
+                modifier = Modifier.fillMaxSize(), key = key,
+                mainScreenKey = backStackViewModel.mainScreen.currentKey,
+                onExit = { onBack(backStackViewModel.mainScreen.backStack) },
+                profileUiState = profileUiState, wardrobeViewModel = wardrobeViewModel,
+                shellState = wardrobeShellState, onOpenProjectPage = openProjectPage, actions = actions
+            )
+        } else if (wide) {
             Row(modifier = Modifier.fillMaxSize()) {
                 ActionsLayout(
                     modifier = Modifier
@@ -494,6 +502,7 @@ private fun LoginMenuOperation(
     actions: AccountActions,
     authServers: List<AuthServer>
 ) {
+    val context = LocalContext.current
     when (operation) {
         LoginMenuOperation.None -> {}
         LoginMenuOperation.Login -> {
@@ -505,7 +514,9 @@ private fun LoginMenuOperation(
                 },
                 authServers = authServers,
                 onMicrosoftLogin = {
-                    if (!isMicrosoftLogging()) {
+                    if (com.banglasmp.banglaclient.BuildKeys.OAUTH_CLIENT_ID.isBlank()) {
+                        android.widget.Toast.makeText(context, "Microsoft login is not configured for this build.", android.widget.Toast.LENGTH_LONG).show()
+                    } else if (!isMicrosoftLogging()) {
                         actions.onIntent(
                             AccountManageIntent.UpdateMicrosoftLoginOp(
                                 MicrosoftLoginOperation.Tip
@@ -869,9 +880,8 @@ private fun AccountNavigation(
                     Triple(key, mainScreenKey, false),
                     Triple(childKey, stackTopKey, false)
                 ) { contentVisible ->
-                    AccountList(
-                        modifier = Modifier.fillMaxSize(),
-                        isVisible = contentVisible,
+                    com.banglasmp.banglaclient.ui.bangla.BanglaAccounts(
+                        onAdd = { actions.onIntent(AccountManageIntent.UpdateLoginMenuOp(LoginMenuOperation.Login)) },
                         accounts = profileUiState.accounts,
                         currentAccount = profileUiState.currentAccount,
                         onSelected = { AccountsManager.setCurrentAccount(it) },

@@ -175,7 +175,7 @@ fun MainScreen(
 
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = if (isBackgroundValid) backgroundColor else Color(0xFF07080A).copy(alpha = 0.45f),
+        color = if (isBackgroundValid) backgroundColor else Color.Transparent,
         contentColor = onBackgroundColor()
     ) {
         Column(
@@ -239,7 +239,7 @@ fun MainScreen(
                     changeTasksExpandedState()
                 }
             }
-            BanglaBottomBar(
+            if (LauncherSettings.showLauncherDock.state) BanglaBottomBar(
                 selected = tab,
                 onTab = ::openTab,
                 onMultiplayer = {
@@ -586,9 +586,6 @@ private fun NavigationUI(
                     )
                 }
                 entry<NestedNavKey.AccountManager> { key ->
-                    var manage by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-                    val detail = key.currentKey != null && key.currentKey !is NormalNavKey.AccountManager.AccountList
-                    if (manage || detail) {
                     AccountManageScreen(
                         key = key,
                         backStackViewModel = screenBackStackModel,
@@ -599,15 +596,6 @@ private fun NavigationUI(
                         eventViewModel = eventViewModel,
                         submitError = submitError
                     )
-                    } else {
-                        BanglaAccounts(
-                            onManage = { manage = true },
-                            onSkins = {
-                                manage = true
-                                key.backStack.navigateTo(NormalNavKey.AccountManager.Wardrobe(it.uniqueUUID))
-                            }
-                        )
-                    }
                 }
                 entry<NormalNavKey.WebScreen> { key ->
                     WebViewScreen(
@@ -690,12 +678,17 @@ private fun NavigationUI(
                 }
                 entry<NormalNavKey.BanglaBrowse> {
                     com.banglasmp.banglaclient.ui.bangla.BanglaBrowse(
-                        onAdvanced = { screenBackStackModel.navigateToDownload(screenBackStackModel.downloadModScreen) }
+                        onAdvanced = { screenBackStackModel.navigateToDownload(screenBackStackModel.downloadModScreen) },
+                        onModpacks = { screenBackStackModel.navigateToDownload(screenBackStackModel.downloadModPackScreen) },
+                        onProfiles = { screenBackStackModel.mainScreen.navigateTo(NormalNavKey.VersionsManager) }
                     )
                 }
                 entry<NormalNavKey.BanglaSettings> {
                     com.banglasmp.banglaclient.ui.bangla.BanglaSettings(
-                        onAllSettings = { screenBackStackModel.mainScreen.navigateTo(screenBackStackModel.settingsScreen, useClassEquality = true) }
+                        onSettings = { target ->
+                            screenBackStackModel.settingsScreen.clearWith(target)
+                            screenBackStackModel.mainScreen.navigateTo(screenBackStackModel.settingsScreen, useClassEquality = true)
+                        }
                     )
                 }
                 entry<NormalNavKey.LogView> { key ->

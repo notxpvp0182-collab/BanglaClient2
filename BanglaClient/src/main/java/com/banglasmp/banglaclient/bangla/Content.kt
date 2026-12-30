@@ -27,7 +27,13 @@ object Content {
     fun record(dir: File, projectId: String, entry: JSONObject) {
         val all = registry(dir).put(projectId, entry)
         dir.mkdirs()
-        registryFile(dir).writeText(all.toString())
+        val temp = File.createTempFile(".bangla-content-", ".tmp", dir)
+        try {
+            temp.writeText(all.toString())
+            check(temp.renameTo(registryFile(dir))) { "Could not save content registry" }
+        } finally {
+            temp.delete()
+        }
     }
 
     /** ফাইল মুছে গেলে ইনস্টলড ধরা হয় না */
@@ -71,7 +77,14 @@ object Content {
                 .filter { it.isFile && (it.name.endsWith(type.ext) || it.name.endsWith(type.ext + ".disabled")) }
                 .map { file ->
                     val base = file.name.removeSuffix(".disabled")
-                    val info = known[file.relativeTo(dir).path.removeSuffix(".disabled")]
+                    val relative = file.relativeTo(dir).path.removeSuffix(".disabled")
+                    val info = if (type == ContentType.DataPack) {
+                        val worldDir = file.parentFile!!.parentFile!!
+                        val worldRegistry = registry(worldDir)
+                        val worldPath = file.relativeTo(worldDir).path.removeSuffix(".disabled")
+                        worldRegistry.keys().asSequence().mapNotNull { worldRegistry.optJSONObject(it) }
+                            .firstOrNull { it.optString("path") == worldPath } ?: known[relative]
+                    } else known[relative]
                     val jar = if (info == null && type == ContentType.Mod) modInfo(file) else null
                     val world = if (type == ContentType.DataPack) " (${file.parentFile?.parentFile?.name})" else ""
                     Installed(
@@ -90,6 +103,7 @@ object Content {
     }
 
     /** ফাইল কখনো মোছে না; কনফিগ বদলানোর আগে .bak রাখে */
+    @Synchronized
     fun setEnabled(dir: File, item: Installed, enabled: Boolean): Boolean = runCatching {
         fun backup(file: File) { if (file.isFile) file.copyTo(File(file.path + ".bak"), overwrite = true) }
         fun replaceLines(file: File, values: Map<String, String>, separator: Char) {
@@ -114,7 +128,7 @@ object Content {
                 '='
             )
             else -> {
-                val target = if (enabled) File(item.file.path.removeSuffix(".disabled")) else File(item.file.path + ".disabled")
+                val target = if (enabled) File(item.file.path.removeSuffix(".disabled")) else File(item.file.path.removeSuffix(".disabled") + ".disabled")
                 if (target != item.file) check(!target.exists() && item.file.renameTo(target))
             }
         }

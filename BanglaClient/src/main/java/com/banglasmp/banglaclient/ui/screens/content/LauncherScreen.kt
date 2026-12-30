@@ -147,11 +147,11 @@ fun LauncherScreen(
             onLaunch = onLaunchGame,
             onJoin = { address -> onQuickPlayServer(VersionsManager.currentVersion.value, address) },
             onProfiles = { backStackViewModel.mainScreen.navigateTo(NormalNavKey.VersionsManager) },
-            onMods = navigateToVersions,
+            onMods = { backStackViewModel.mainScreen.navigateTo(NormalNavKey.BanglaBrowse) },
             onSettings = {
                 backStackViewModel.mainScreen.removeAndNavigateTo(
                     removes = backStackViewModel.clearBeforeNavKeys,
-                    screenKey = backStackViewModel.settingsScreen
+                    screenKey = NormalNavKey.BanglaSettings
                 )
             },
             onConsole = { path -> backStackViewModel.mainScreen.navigateTo(NormalNavKey.LogView(path)) }

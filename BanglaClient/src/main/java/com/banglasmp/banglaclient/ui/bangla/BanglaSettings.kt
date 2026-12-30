@@ -1,131 +1,191 @@
 package com.banglasmp.banglaclient.ui.bangla
 
-import android.widget.Toast
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.*
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.*
-
+import androidx.compose.ui.text.font.FontWeight
 import com.banglasmp.banglaclient.R
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.painterResource
-import com.banglasmp.banglaclient.path.PathManager
-import com.banglasmp.banglaclient.setting.GameSettings
+import com.banglasmp.banglaclient.setting.*
+import com.banglasmp.banglaclient.setting.enums.*
 import com.banglasmp.banglaclient.setting.unit.getOrMin
-import com.banglasmp.banglaclient.setting.RendererSettings
-import com.banglasmp.banglaclient.utils.platform.getMaxMemoryForSettings
+import com.banglasmp.banglaclient.ui.screens.NormalNavKey
+import com.banglasmp.banglaclient.ui.theme.ColorThemeType
 import com.banglasmp.banglaclient.utils.platform.getTotalMemory
+import com.banglasmp.banglaclient.utils.platform.getMaxMemoryForSettings
+import com.banglasmp.banglaclient.viewmodel.LocalBackgroundViewModel
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import kotlinx.coroutines.launch
 
 @Composable
-private fun SettingRow(title: String, note: String, control: @Composable () -> Unit) {
-    Row(Modifier.fillMaxWidth().panel().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(title, color = Color.White, fontSize = 14.sp)
-            Text(note, color = Color.Gray, fontSize = 12.sp)
+private fun SettingRow(title: String, note: String, content: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth().panel().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(title, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+        if (note.isNotEmpty()) Text(note, color = Muted, fontSize = 12.sp)
+        content()
+    }
+}
+@Composable
+private fun Toggle(title: String, note: String, value: Boolean, save: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().panel().padding(horizontal = 12.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(title, color = Ink, fontSize = 14.sp)
+            Text(note, color = Muted, fontSize = 11.sp)
         }
-        control()
+        Switch(value, save, colors = SwitchDefaults.colors(checkedTrackColor = Accent))
     }
 }
-
 @Composable
-private fun Toggle(title: String, note: String, initial: Boolean, save: (Boolean) -> Unit) {
-    var on by remember { mutableStateOf(initial) }
-    SettingRow(title, note) {
-        Switch(on, { on = it; save(it) }, colors = SwitchDefaults.colors(checkedTrackColor = Accent))
+private fun Options(names: List<String>, current: Int, save: (Int) -> Unit) {
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+        names.forEachIndexed { i, name -> Chip(name, current == i) { save(i) } }
     }
 }
-
 @Composable
-fun BanglaSettings(onAllSettings: () -> Unit) {
+fun BanglaSettings(onSettings: (NormalNavKey.Settings) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var section by remember { mutableStateOf("Performance") }
+    val background = LocalBackgroundViewModel.current
+    var section by rememberSaveable { mutableStateOf("Appearance") }
+    var picker by remember { mutableStateOf(false) }
     var ram by remember { mutableIntStateOf(GameSettings.ramAllocation.getOrMin()) }
     var resolution by remember { mutableIntStateOf(RendererSettings.resolutionRatio.getValue()) }
-    val totalMb = remember { getTotalMemory(context) / 1048576L }
     val maxRam = remember { getMaxMemoryForSettings(context).toFloat().coerceAtLeast(512f) }
-
-    Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Column(Modifier.width(150.dp).fillMaxHeight().panel().verticalScroll(rememberScrollState()).padding(8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf(
-                "Appearance" to R.drawable.ic_image_outlined, "Launch" to R.drawable.ic_rocket_launch_filled,
-                "Performance" to R.drawable.ic_settings_filled, "Display" to R.drawable.ic_videogame_asset_outlined,
-                "Storage" to R.drawable.ic_folder_outlined
-            ).forEach { (name, icon) ->
-                val active = name == section
-                Row(
-                    Modifier.fillMaxWidth().height(44.dp).clip(PanelShape)
-                        .background(if (active) Color(0xFF12301F) else Color.Transparent).clickable { section = name },
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Box(Modifier.width(3.dp).fillMaxHeight().background(if (active) Accent else Color.Transparent))
-                    Icon(painterResource(icon), null, Modifier.size(18.dp), tint = if (active) Accent else Color.LightGray)
-                    Text(name, color = Color.White, fontSize = 13.sp)
-                }
+    val importImage = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) scope.launch { background?.import(context, uri) }
+    }
+    val sections = listOf("Appearance", "Launch", "Performance", "Display", "Controls", "Storage")
+    BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 6.dp)) {
+        val compact = maxWidth < 560.dp
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (!compact) Column(Modifier.width(140.dp).fillMaxHeight().panel().verticalScroll(rememberScrollState()).padding(9.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Settings", color = Ink, fontFamily = Heading, fontWeight = FontWeight.Bold, fontSize = 19.sp)
+                sections.forEach { name -> Chip(name, section == name) { section = name } }
+                Spacer(Modifier.height(16.dp))
+                Text("✓ Auto-save enabled", color = Accent, fontSize = 11.sp)
+                Text("Android 8.0+\nSystem memory\n" + (getTotalMemory(context) / 1048576L).toString() + " MB", color = Muted, fontSize = 11.sp)
             }
-            Text("Auto-save on\nMemory: $totalMb MB", color = Color.Gray, fontSize = 11.sp)
-        }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Memory" to "$ram MB", "Resolution" to "$resolution%", "Renderer" to "Auto").forEach { (label, value) ->
-                    Column(Modifier.weight(1f).panel().padding(12.dp)) {
-                        Text(label, color = Color.LightGray, fontSize = 12.sp)
-                        Text(value, color = Color.White, fontSize = 17.sp, fontFamily = Heading, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-            Text(section, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            when (section) {
-                "Appearance" -> {
-                    var picker by remember { mutableStateOf(false) }
-                    SettingRow("Background", "Official Minecraft artwork or your game's own views") { Chip("Choose") { picker = true } }
-                    SettingRow("Theme and language", "Colors, custom image and more") { Chip("Open", onClick = onAllSettings) }
-                    if (picker) BackgroundPicker { picker = false }
-                }
-                "Launch" -> {
-                    Toggle("Show log while launching", "Turn off for less lag", GameSettings.showLogAutomatic.getValue()) { GameSettings.showLogAutomatic.save(it) }
-                    Toggle("Skip game file check", "Off is safer: broken files get repaired", GameSettings.skipGameIntegrityCheck.getValue()) { GameSettings.skipGameIntegrityCheck.save(it) }
-                }
-                "Performance" -> {
-                    SettingRow("Game RAM: $ram MB", "Small phones are limited to 768 MB at launch") {
-                        Slider(ram.toFloat().coerceIn(256f, maxRam), { ram = it.toInt() / 64 * 64 }, valueRange = 256f..maxRam,
-                            onValueChangeFinished = { GameSettings.ramAllocation.save(ram) }, modifier = Modifier.width(180.dp))
-                    }
-                    Toggle("Sustained performance", "Less overheating, lower peak speed", RendererSettings.sustainedPerformance.getValue()) { RendererSettings.sustainedPerformance.save(it) }
-                    SettingRow("Renderer and Java", "Automatic by default") { Chip("Open", onClick = onAllSettings) }
-                }
-                "Display" -> {
-                    SettingRow("Game resolution: $resolution%", "Lower gives more FPS") {
-                        Slider(resolution.toFloat().coerceIn(25f, 100f), { resolution = it.toInt() }, valueRange = 25f..100f,
-                            onValueChangeFinished = { RendererSettings.resolutionRatio.save(resolution) }, modifier = Modifier.width(180.dp))
-                    }
-                    Toggle("Full screen", "Use the whole display", RendererSettings.gameFullScreen.getValue()) { RendererSettings.gameFullScreen.save(it) }
-                }
-                else -> SettingRow("Launcher cache", "Downloaded artwork and temporary files. Worlds are not touched") {
-                    Chip("Clear") {
-                        scope.launch {
-                            withContext(Dispatchers.IO) { PathManager.DIR_CACHE.listFiles()?.forEach { it.deleteRecursively() } }
-                            Toast.makeText(context, "Cache cleared", Toast.LENGTH_SHORT).show()
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                if (compact) Options(sections, sections.indexOf(section)) { section = sections[it] }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val renderer = RendererSettings.renderer.state.ifBlank { "Auto" }
+                    listOf("Memory" to "$ram MB", "Display" to "$resolution%", "Renderer" to renderer).forEach { (name, value) ->
+                        Column(Modifier.weight(1f).panel().padding(10.dp)) {
+                            Text(name, color = Muted, fontSize = 11.sp)
+                            Text(value, color = Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1)
                         }
                     }
                 }
+                Text(section, color = Ink, fontFamily = Heading, fontWeight = FontWeight.Bold, fontSize = 22.sp)
+                when (section) {
+                    "Appearance" -> {
+                        SettingRow("Color theme", "Choose dark, light, or follow your device") {
+                            Options(listOf("Dark", "Light", "System"), DarkMode.entries.indexOf(LauncherSettings.launcherDarkMode.state)) {
+                                LauncherSettings.launcherDarkMode.save(DarkMode.entries[it])
+                            }
+                        }
+                        val colors = listOf(ColorThemeType.VERDANTFIELD, ColorThemeType.GLACIER, ColorThemeType.VELVET_ROSE,
+                            ColorThemeType.EMBERMIRE, ColorThemeType.MISTWAVE)
+                        SettingRow("Accent color", "Used throughout the launcher") {
+                            Options(listOf("Green", "Blue", "Rose", "Amber", "Violet"), colors.indexOf(LauncherSettings.launcherColorTheme.state)) {
+                                LauncherSettings.launcherColorTheme.save(colors[it])
+                            }
+                        }
+                        SettingRow("Interface shape", "Choose rounded glass or square corners") {
+                            Options(listOf("BanglaGlass", "Minecraft"), if (LauncherSettings.squarePanels.state) 1 else 0) {
+                                LauncherSettings.squarePanels.save(it == 1)
+                            }
+                        }
+                        SettingRow("Background", "Forest artwork, installed game panoramas, or your own image") {
+                            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Chip("Gallery") { picker = true }
+                                Chip("Import image") { importImage.launch("image/*") }
+                                Chip("Use built-in") { scope.launch { background?.delete(); BackgroundChoice.set(context, "forest") } }
+                            }
+                        }
+                        var opacity by remember { mutableIntStateOf(LauncherSettings.launcherBackgroundOpacity.getValue()) }
+                        SettingRow("Panel opacity · $opacity%", "Increase for stronger text contrast") {
+                            Slider(opacity.toFloat().coerceIn(55f, 100f), { opacity = it.toInt() }, valueRange = 55f..100f,
+                                onValueChangeFinished = { LauncherSettings.launcherBackgroundOpacity.save(opacity) })
+                        }
+                        Toggle("Page animations", "Animate navigation and dialogs", LauncherSettings.launcherSwapAnimEnabled.state) { LauncherSettings.launcherSwapAnimEnabled.save(it) }
+                        Toggle("Bottom navigation", "Keep Home, Browse, Accounts and More in reach", LauncherSettings.showLauncherDock.state) { LauncherSettings.showLauncherDock.save(it) }
+                        Toggle("Panorama rotation", "Rotate installed game views every 15 seconds", LauncherSettings.artworkMotion.state) { LauncherSettings.artworkMotion.save(it) }
+                        Toggle("Seasonal effects", "Disable for a quieter interface", LauncherSettings.launcherFestivalEffects.state) { LauncherSettings.launcherFestivalEffects.save(it) }
+                        SettingRow("Language", stringResource(LauncherSettings.launcherLanguage.state.textRes)) {
+                            Chip("Languages") { onSettings(NormalNavKey.Settings.Launcher) }
+                        }
+                    }
+                    "Launch" -> {
+                        Toggle("Live launch log", "Show output while the game starts", GameSettings.showLogAutomatic.state) { GameSettings.showLogAutomatic.save(it) }
+                        Toggle("Check game files", "Repair missing files before launch", !GameSettings.skipGameIntegrityCheck.state) { GameSettings.skipGameIntegrityCheck.save(!it) }
+                        Toggle("Isolate profiles", "Separate worlds, mods and settings for new profiles", GameSettings.versionIsolation.state) { GameSettings.versionIsolation.save(it) }
+                        Toggle("Automatic Java", "Select a runtime for the game version", GameSettings.autoPickJavaRuntime.state) { GameSettings.autoPickJavaRuntime.save(it) }
+                        Chip("Java runtimes") { onSettings(NormalNavKey.Settings.JavaManager) }
+                        Chip("Game and plugin settings") { onSettings(NormalNavKey.Settings.Game) }
+                    }
+                    "Performance" -> {
+                        SettingRow("Game memory · $ram MB", "Available range depends on this device and process architecture") {
+                            Slider(ram.toFloat().coerceIn(256f, maxRam), { ram = (it.toInt() / 64 * 64).coerceAtLeast(256) },
+                                valueRange = 256f..maxRam, onValueChangeFinished = { GameSettings.ramAllocation.save(ram) })
+                        }
+                        Toggle("Sustained performance", "Request steadier performance on supported devices", RendererSettings.sustainedPerformance.state) { RendererSettings.sustainedPerformance.save(it) }
+                        Chip("Renderers and driver plugins") { onSettings(NormalNavKey.Settings.Renderer) }
+                        Chip("Java runtimes") { onSettings(NormalNavKey.Settings.JavaManager) }
+                    }
+                    "Display" -> {
+                        SettingRow("Game resolution · $resolution%", "Lower resolutions can improve frame rate") {
+                            Slider(resolution.toFloat().coerceIn(25f, 100f), { resolution = it.toInt() }, valueRange = 25f..100f,
+                                onValueChangeFinished = {
+                                    RendererSettings.resolutionRule.save(ResolutionRule.PERCENTAGE)
+                                    RendererSettings.resolutionRatio.save(resolution)
+                                })
+                        }
+                        Toggle("Game fullscreen", "Use the full display", RendererSettings.gameFullScreen.state) { RendererSettings.gameFullScreen.save(it) }
+                        Toggle("Maximum refresh rate", "Request the fastest supported refresh rate", RendererSettings.requestMaxRefreshRate.state) { RendererSettings.requestMaxRefreshRate.save(it) }
+                        Chip("Advanced display") { onSettings(NormalNavKey.Settings.Renderer) }
+                    }
+                    "Controls" -> {
+                        SettingRow("Mouse cursor", "Import cursor images and adjust their click position") {
+                            Chip("Customize cursors") { onSettings(NormalNavKey.Settings.Control) }
+                        }
+                        var size by remember { mutableIntStateOf(ControlSettings.mouseSize.getValue()) }
+                        SettingRow("Cursor size · $size dp", "") {
+                            Slider(size.toFloat(), { size = it.toInt() }, valueRange = 5f..50f,
+                                onValueChangeFinished = { ControlSettings.mouseSize.save(size) })
+                        }
+                        Toggle("Show cursor", "Display the virtual mouse pointer", !ControlSettings.hideMouse.state) { ControlSettings.hideMouse.save(!it) }
+                        Toggle("Physical mouse", "Enable hardware mouse input", ControlSettings.physicalMouseMode.state) { ControlSettings.physicalMouseMode.save(it) }
+                        SettingRow("Touch mode", "") {
+                            Options(listOf("Trackpad", "Direct touch"), if (ControlSettings.mouseControlMode.state == MouseControlMode.SLIDE) 0 else 1) {
+                                ControlSettings.mouseControlMode.save(if (it == 0) MouseControlMode.SLIDE else MouseControlMode.CLICK)
+                            }
+                        }
+                        Chip("Touch layout editor") { onSettings(NormalNavKey.Settings.ControlManager) }
+                        Chip("Gamepad mappings") { onSettings(NormalNavKey.Settings.Gamepad) }
+                    }
+                    "Storage" -> {
+                        SettingRow("Profiles and files", "Manage game folders and imported packs through the existing file manager") {
+                            Chip("Game storage") { onSettings(NormalNavKey.Settings.Game) }
+                        }
+                        Chip("Launcher maintenance") { onSettings(NormalNavKey.Settings.Launcher) }
+                        Chip("About and licenses") { onSettings(NormalNavKey.Settings.AboutInfo) }
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
             }
-            Chip("All settings", onClick = onAllSettings)
         }
     }
+    if (picker) BackgroundPicker { picker = false }
 }

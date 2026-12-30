@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -60,6 +61,7 @@ import com.banglasmp.banglaclient.game.version.multiplayer.resolve
 import com.banglasmp.banglaclient.path.GLOBAL_CLIENT
 import com.banglasmp.banglaclient.path.PathManager
 import com.banglasmp.banglaclient.ui.bangla.Accent
+import com.banglasmp.banglaclient.ui.bangla.Ink
 import com.banglasmp.banglaclient.ui.bangla.Muted
 import com.banglasmp.banglaclient.ui.bangla.PanelShape
 import com.banglasmp.banglaclient.ui.bangla.panel
@@ -172,7 +174,7 @@ private fun ServerRow(name: String, address: String, featured: Boolean, onJoin: 
     val shape = RoundedCornerShape(16.dp)
     Row(
         modifier = Modifier.fillMaxWidth().clip(shape)
-            .background(Color(0xE60E1214))
+            .panel(shape)
             .border(1.dp, if (featured) Accent else Color(0xFF252C30), shape)
             .padding(if (featured) 14.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -189,7 +191,7 @@ private fun ServerRow(name: String, address: String, featured: Boolean, onJoin: 
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                name, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                name, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 style = if (featured) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleSmall
             )
             Text(
@@ -214,7 +216,7 @@ private fun QuickAction(icon: Int, label: String, onClick: () -> Unit, modifier:
     ) {
         Icon(painterResource(icon), null, Modifier.size(20.dp), tint = Muted)
         Spacer(Modifier.width(10.dp))
-        Text(label, color = Color.White, style = MaterialTheme.typography.labelLarge)
+        Text(label, color = Ink, style = MaterialTheme.typography.labelLarge)
     }
 }
 
@@ -253,7 +255,7 @@ fun BanglaHome(
     ) {
         Column(Modifier.fillMaxWidth()) {
             Row {
-                Text("Bangla", color = Color.White, fontSize = 40.sp, fontWeight = FontWeight.ExtraBold, fontFamily = com.banglasmp.banglaclient.ui.bangla.Heading)
+                Text("Bangla", color = Ink, fontSize = 40.sp, fontWeight = FontWeight.ExtraBold, fontFamily = com.banglasmp.banglaclient.ui.bangla.Heading)
                 Text("Client", color = Accent, fontSize = 40.sp, fontWeight = FontWeight.ExtraBold, fontFamily = com.banglasmp.banglaclient.ui.bangla.Heading)
             }
             Text("Play • Mod • Enjoy", color = Muted, style = MaterialTheme.typography.bodyMedium)
@@ -268,7 +270,7 @@ fun BanglaHome(
                 Spacer(Modifier.width(8.dp))
                 Text(
                     if (server.online) server.detail.substringBefore("  |") + " online" else server.detail,
-                    color = Color.White, style = MaterialTheme.typography.labelLarge
+                    color = Ink, style = MaterialTheme.typography.labelLarge
                 )
             }
                 Row(
@@ -277,26 +279,27 @@ fun BanglaHome(
                 ) {
                     Icon(painterResource(R.drawable.ic_image_outlined), null, Modifier.size(16.dp), tint = Accent)
                     Spacer(Modifier.width(6.dp))
-                    Text("Backgrounds", color = Color.White, style = MaterialTheme.typography.labelLarge)
+                    Text("Backgrounds", color = Ink, style = MaterialTheme.typography.labelLarge)
                 }
             }
             if (picker) com.banglasmp.banglaclient.ui.bangla.BackgroundPicker { picker = false }
         }
 
         val column = Modifier.widthIn(max = 460.dp).fillMaxWidth()
+        val launchInk = if (Accent.luminance() > .18f) Color(0xFF06170D) else Color.White
         Row(
-            modifier = column.height(56.dp).clip(PanelShape).background(Color(0xD9103A20))
+            modifier = column.height(56.dp).clip(PanelShape).background(Accent.copy(alpha = .90f))
                 .border(1.5.dp, Accent, PanelShape)
                 .clickable { if (current != null) onLaunch(current) else onProfiles() }
                 .padding(horizontal = 18.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Spacer(Modifier.weight(1f))
-            Icon(painterResource(R.drawable.ic_play_arrow_filled), null, Modifier.size(28.dp), tint = Color.White)
+            Icon(painterResource(R.drawable.ic_play_arrow_filled), null, Modifier.size(28.dp), tint = launchInk)
             Spacer(Modifier.width(10.dp))
-            Text("Launch Game", color = Color.White, fontSize = 18.sp, fontFamily = com.banglasmp.banglaclient.ui.bangla.Heading, fontWeight = FontWeight.Bold)
+            Text(if (current == null) "Create instance" else "Launch Game", color = launchInk, fontSize = 18.sp, fontFamily = com.banglasmp.banglaclient.ui.bangla.Heading, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
-            Text("›", color = Color.White, fontSize = 26.sp)
+            Text("›", color = launchInk, fontSize = 26.sp)
         }
         Row(
             modifier = column.panel().clickable(onClick = onProfiles).padding(horizontal = 16.dp, vertical = 8.dp),
@@ -305,7 +308,7 @@ fun BanglaHome(
             Image(painterResource(R.drawable.img_minecraft), null, Modifier.size(36.dp))
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(current?.getVersionName() ?: "No instance yet", color = Color.White, maxLines = 1,
+                Text(current?.getVersionName() ?: "No instance yet", color = Ink, maxLines = 1,
                     overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
                 Text(
                     current?.getVersionInfo()?.let { info ->
@@ -314,7 +317,7 @@ fun BanglaHome(
                     color = Muted, style = MaterialTheme.typography.bodySmall
                 )
             }
-            Text("⌄", color = Color.White, fontSize = 20.sp)
+            Text("⌄", color = Ink, fontSize = 20.sp)
         }
         Row(Modifier.widthIn(max = 510.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             QuickAction(R.drawable.ic_extension_outlined, "Mods", { current?.let(onMods) ?: onProfiles() }, Modifier.weight(1f))
@@ -326,9 +329,11 @@ fun BanglaHome(
             }, Modifier.weight(1f))
         }
         Column(column, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            ServerRow("Bangla SMP", BANGLA_HOST, featured = true, onJoin = onJoin)
-            if (recent.isNotEmpty()) {
-                Text("Recently played", color = Color.White, style = MaterialTheme.typography.titleSmall)
+            var showServers by remember { mutableStateOf(false) }
+            com.banglasmp.banglaclient.ui.bangla.Chip(if (showServers) "Hide servers" else "Servers and recent games") { showServers = !showServers }
+            if (showServers) ServerRow("Bangla SMP", BANGLA_HOST, featured = true, onJoin = onJoin)
+            if (showServers && recent.isNotEmpty()) {
+                Text("Recently played", color = Ink, style = MaterialTheme.typography.titleSmall)
                 recent.forEach { address ->
                     key(address) { ServerRow(address.substringBefore(':'), address, featured = false, onJoin = onJoin) }
                 }

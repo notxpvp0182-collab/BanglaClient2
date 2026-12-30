@@ -9,7 +9,9 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     strategy:
+      fail-fast: false
       matrix:
         arch: [all, x86_64]
     env:
@@ -33,6 +35,9 @@ jobs:
           echo "ANDROID_NDK_HOME=$ndk" >> "$GITHUB_ENV"
       - name: Signing key
         run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > BanglaClient/bangla_release.jks
+      - name: Unit tests
+        if: matrix.arch == 'x86_64'
+        run: bash gradlew :BanglaClient:testDebugUnitTest -Darch=x86_64 --tests 'com.banglasmp.banglaclient.bangla.ContentToggleTest'
       - name: Build
         shell: bash
         run: |
@@ -50,6 +55,11 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [26, 30, 35]
     steps:
       - uses: actions/download-artifact@v8
         with: {name: apk-x86_64, path: apk}
@@ -58,7 +68,7 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 30
+          api-level: ${{ matrix.api }}
           arch: x86_64
           disk-size: 6G
           script: |
@@ -69,12 +79,25 @@ jobs:
             adb logcat -d -b crash > crash.txt; cat crash.txt
             ! grep -q banglaclient crash.txt
             adb shell pidof com.banglasmp.banglaclient
+            adb exec-out screencap -p > launch.png
+            adb shell uiautomator dump /sdcard/window.xml && adb pull /sdcard/window.xml window.xml || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: smoke-api-${{ matrix.api }}
+          path: |
+            launch.png
+            window.xml
+            crash.txt
   release:
     needs: [build, smoke]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v6
       - uses: actions/download-artifact@v8
         with: {name: apk-all, path: apks}
+      - name: APK checksums
+        run: cd apks && sha256sum *.apk > SHA256SUMS.txt
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -93,4 +116,4 @@ jobs:
                      "created_at": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
                      "files": files, "default_body": body, "bodies": [body]}, open("latest.json", "w"))
           PY
-          gh release create "v1.0.$N" apks/*.apk latest.json -R "$REPO" --title "Bangla Client 1.0.$N" --notes "Bangla Client 1.0.$N" --latest
+          gh release create "v1.0.$N" apks/*.apk apks/SHA256SUMS.txt latest.json -R "$REPO" --target "$GITHUB_SHA" --title "Bangla Client 1.0.$N · Glass update" --notes-file RELEASE_NOTES.md --latest

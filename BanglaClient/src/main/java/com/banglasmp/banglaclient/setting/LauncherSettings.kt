@@ -30,6 +30,10 @@ import com.banglasmp.banglaclient.setting.enums.MirrorSourceType
 import com.banglasmp.banglaclient.ui.theme.ColorThemeType
 
 object LauncherSettings : SettingsRegistry() {
+    val squarePanels = boolSetting("banglaSquarePanels", false)
+    val showLauncherDock = boolSetting("banglaShowDock", true)
+    val artworkMotion = boolSetting("banglaArtworkMotion", false)
+
     /**
      * 颜色主题色
      * Android 12+ 默认动态主题色

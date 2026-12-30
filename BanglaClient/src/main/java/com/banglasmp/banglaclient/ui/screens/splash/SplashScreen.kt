@@ -133,8 +133,7 @@ private fun LoadingScreen(
     ) { isVisible ->
         val ctx = rememberAnimatedContext(isVisible = isVisible)
 
-        EmptyLoadingScreen(
-            modifier = Modifier.animated(ctx, from = AnimatedDirection.Bottom)
-        )
+        com.banglasmp.banglaclient.ui.bangla.BanglaLoading()
+
     }
 }
